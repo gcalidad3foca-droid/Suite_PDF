@@ -775,88 +775,344 @@ hr.div{border:none;height:1px;background:var(--b1);margin:18px 0}
   <div class="rbox" id="r-compress"></div>
 </div>
 
+<!-- SCANNER — Adobe-Scan Style v3 -->
+<style>
+/* ═══ SCANNER FULLSCREEN REVIEW MODE ═══ */
+#scan-review-screen {
+  display:none;position:fixed;inset:0;z-index:4000;
+  background:#000;flex-direction:column;
+  animation:srFadeIn .2s ease;
+}
+#scan-review-screen.open { display:flex; }
+@keyframes srFadeIn{from{opacity:0}to{opacity:1}}
+
+/* Top bar */
+#sr-topbar {
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;background:rgba(0,0,0,.85);
+  backdrop-filter:blur(12px);flex-shrink:0;
+  border-bottom:1px solid rgba(255,255,255,.07);
+}
+#sr-topbar .sr-title {
+  font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;
+  color:#fff;
+}
+.sr-top-btn {
+  padding:7px 16px;border-radius:20px;border:1.5px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.08);color:#fff;cursor:pointer;
+  font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;
+  transition:all .15s;
+}
+.sr-top-btn:hover { background:rgba(255,255,255,.16); }
+.sr-top-btn.primary {
+  background:var(--a1);border-color:var(--a1);
+  box-shadow:0 4px 14px rgba(139,124,255,.4);
+}
+.sr-top-btn.primary:hover { background:#8f80ff; }
+
+/* Main image area */
+#sr-image-area {
+  flex:1;display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;background:#111;
+}
+#sr-canvas {
+  max-width:100%;max-height:100%;
+  display:block;object-fit:contain;
+  transition:filter .25s ease;
+  user-select:none;
+}
+
+/* Crop overlay (4-corner handle) */
+#sr-crop-box {
+  display:none;position:absolute;
+  border:2px solid rgba(255,255,255,.9);
+  box-shadow:0 0 0 9999px rgba(0,0,0,.52);
+  border-radius:2px;
+}
+.sr-corner {
+  position:absolute;width:22px;height:22px;
+  border:3px solid #fff;border-radius:3px;
+  background:rgba(0,0,0,.4);cursor:pointer;
+  transition:background .12s;
+}
+.sr-corner:hover { background:rgba(139,124,255,.5); }
+.sr-corner.tl { top:-2px;left:-2px;border-right:none;border-bottom:none; }
+.sr-corner.tr { top:-2px;right:-2px;border-left:none;border-bottom:none; }
+.sr-corner.bl { bottom:-2px;left:-2px;border-right:none;border-top:none; }
+.sr-corner.br { bottom:-2px;right:-2px;border-left:none;border-top:none; }
+/* Edge handles */
+.sr-edge { position:absolute;background:rgba(255,255,255,.85);border-radius:100px; }
+.sr-edge.et { top:-2px;left:30%;width:40%;height:4px;cursor:n-resize; }
+.sr-edge.eb { bottom:-2px;left:30%;width:40%;height:4px;cursor:s-resize; }
+.sr-edge.el { left:-2px;top:30%;width:4px;height:40%;cursor:w-resize; }
+.sr-edge.er { right:-2px;top:30%;width:4px;height:40%;cursor:e-resize; }
+
+/* Page strip (thumbnails bottom) */
+#sr-strip {
+  display:flex;align-items:center;gap:8px;
+  padding:10px 14px;background:rgba(0,0,0,.9);
+  backdrop-filter:blur(16px);overflow-x:auto;flex-shrink:0;
+  border-top:1px solid rgba(255,255,255,.07);
+  scrollbar-width:none;
+}
+#sr-strip::-webkit-scrollbar{display:none}
+.sr-thumb {
+  flex-shrink:0;width:52px;height:68px;border-radius:6px;
+  overflow:hidden;border:2px solid transparent;cursor:pointer;
+  transition:all .15s;position:relative;background:#222;
+}
+.sr-thumb:hover { border-color:rgba(255,255,255,.35); }
+.sr-thumb.active { border-color:var(--a2);box-shadow:0 0 0 3px rgba(139,124,255,.3); }
+.sr-thumb img { width:100%;height:100%;object-fit:cover;display:block; }
+.sr-thumb-num {
+  position:absolute;bottom:0;left:0;right:0;
+  background:rgba(0,0,0,.6);font-size:.6rem;color:#fff;
+  text-align:center;font-family:'Syne',sans-serif;font-weight:700;padding:2px;
+}
+.sr-add-thumb {
+  flex-shrink:0;width:52px;height:68px;border-radius:6px;
+  border:2px dashed rgba(255,255,255,.25);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;color:rgba(255,255,255,.35);transition:all .15s;background:transparent;
+}
+.sr-add-thumb:hover { border-color:var(--a1);color:var(--a1); }
+
+/* Tool tabs bottom */
+#sr-toolbar {
+  flex-shrink:0;background:rgba(7,9,14,.96);
+  backdrop-filter:blur(20px);
+  border-top:1px solid rgba(255,255,255,.07);
+}
+#sr-tool-tabs {
+  display:flex;align-items:center;gap:0;
+  padding:0 8px;border-bottom:1px solid rgba(255,255,255,.06);
+}
+.sr-tab {
+  flex:1;padding:11px 6px 9px;text-align:center;cursor:pointer;
+  color:rgba(255,255,255,.4);font-size:.7rem;font-weight:600;
+  font-family:'DM Sans',sans-serif;transition:all .15s;
+  border-bottom:2px solid transparent;position:relative;
+}
+.sr-tab span { display:block;font-size:1.2rem;margin-bottom:2px; }
+.sr-tab:hover { color:rgba(255,255,255,.7); }
+.sr-tab.active { color:#fff;border-bottom-color:var(--a1); }
+
+#sr-tool-panels { min-height:72px; }
+.sr-tool-panel { display:none;padding:10px 14px 14px; }
+.sr-tool-panel.show { display:block;animation:srFadeIn .15s ease; }
+
+/* Filters row */
+.sr-filters {
+  display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;
+  scrollbar-width:none;
+}
+.sr-filters::-webkit-scrollbar{display:none}
+.sr-filter-card {
+  flex-shrink:0;display:flex;flex-direction:column;align-items:center;
+  gap:5px;cursor:pointer;
+}
+.sr-filter-thumb {
+  width:54px;height:70px;border-radius:8px;overflow:hidden;
+  border:2px solid transparent;transition:all .18s;
+  box-shadow:0 4px 12px rgba(0,0,0,.4);
+}
+.sr-filter-card.active .sr-filter-thumb { border-color:var(--a1);box-shadow:0 0 0 3px rgba(139,124,255,.3); }
+.sr-filter-canvas { width:100%;height:100%;display:block;object-fit:cover; }
+.sr-filter-label { font-size:.65rem;color:rgba(255,255,255,.55);font-weight:500;transition:color .15s; }
+.sr-filter-card.active .sr-filter-label { color:var(--a2); }
+
+/* Adjust sliders */
+.sr-adjust-row { display:flex;flex-direction:column;gap:10px; }
+.sr-slider-row { display:flex;align-items:center;gap:10px; }
+.sr-slider-icon { font-size:1rem;flex-shrink:0;width:20px;text-align:center; }
+.sr-slider { flex:1;height:4px;accent-color:var(--a1);cursor:pointer; }
+.sr-slider-val { font-size:.72rem;color:rgba(255,255,255,.4);min-width:28px;text-align:right;font-family:'Syne',sans-serif;font-weight:700; }
+
+/* Rotate panel */
+.sr-rotate-btns { display:flex;gap:8px;justify-content:center;padding:6px 0; }
+.sr-rot-btn {
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:10px 16px;border-radius:12px;border:1.5px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.05);cursor:pointer;transition:all .15s;
+  color:rgba(255,255,255,.6);font-size:.72rem;font-weight:600;font-family:'DM Sans',sans-serif;
+}
+.sr-rot-btn span { font-size:1.4rem; }
+.sr-rot-btn:hover { border-color:var(--a1);color:#fff;background:rgba(139,124,255,.15); }
+.sr-rot-btn.active { border-color:var(--a1);background:rgba(139,124,255,.22);color:var(--a2); }
+
+/* Crop hint */
+.sr-crop-hint {
+  text-align:center;color:rgba(255,255,255,.45);font-size:.78rem;
+  padding:8px 0 4px;line-height:1.5;
+}
+.sr-crop-actions { display:flex;gap:8px;justify-content:center;margin-top:8px; }
+
+/* ═══ SCAN CAMERA (inline panel) ═══ */
+#scan-viewfinder {
+  position:relative;background:#000;border-radius:20px;overflow:hidden;
+  border:1.5px solid var(--b1);box-shadow:0 20px 50px rgba(0,0,0,.5);
+  transition:border-color .5s ease,box-shadow .5s ease;
+}
+#scan-viewfinder.detected {
+  border-color:rgba(52,211,153,.7);
+  box-shadow:0 0 0 3px rgba(52,211,153,.18),0 20px 50px rgba(0,0,0,.5);
+}
+@keyframes scanPulse{0%,100%{opacity:.5}50%{opacity:1}}
+#scan-video { width:100%;max-height:420px;object-fit:cover;display:block;background:#000; }
+#scan-overlay { position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none; }
+
+#scan-detect-pill {
+  position:absolute;bottom:76px;left:50%;transform:translateX(-50%);
+  background:rgba(6,7,11,.82);backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.1);border-radius:100px;
+  padding:5px 14px;font-size:.76rem;color:rgba(255,255,255,.5);
+  white-space:nowrap;transition:all .4s ease;pointer-events:none;
+  display:flex;align-items:center;gap:7px;
+}
+.spill-dot {
+  width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.3);
+  transition:background .4s,box-shadow .4s;flex-shrink:0;
+}
+#scan-viewfinder.detected #scan-detect-pill {
+  border-color:rgba(52,211,153,.4);color:#34d399;
+}
+#scan-viewfinder.detected .spill-dot {
+  background:#34d399;box-shadow:0 0 8px rgba(52,211,153,.8);
+  animation:dotBlink 1.2s ease-in-out infinite;
+}
+@keyframes dotBlink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* Capture button (floating circle) */
+#scan-capture-float {
+  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
+  width:64px;height:64px;border-radius:50%;
+  border:4px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.9);
+  box-shadow:0 4px 20px rgba(0,0,0,.6);
+  cursor:pointer;display:none;align-items:center;justify-content:center;
+  transition:all .16s;
+}
+#scan-capture-float::after {
+  content:'';width:48px;height:48px;border-radius:50%;
+  background:#fff;border:2px solid rgba(0,0,0,.08);display:block;
+}
+#scan-capture-float:hover { transform:translateX(-50%) scale(1.06); }
+#scan-capture-float:active { transform:translateX(-50%) scale(.94); }
+
+/* Cam controls row */
+#scan-cam-controls {
+  display:none;align-items:center;justify-content:space-between;
+  padding:8px 0;gap:8px;flex-wrap:wrap;
+}
+
+/* Page cards (queue) */
+.spc-card {
+  background:linear-gradient(180deg,rgba(22,28,44,.96),rgba(13,17,28,.94));
+  border:1.5px solid var(--b1);border-radius:14px;overflow:hidden;
+  transition:all .2s;cursor:pointer;position:relative;
+}
+.spc-card:hover { border-color:rgba(139,124,255,.5);transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.4); }
+.spc-card img { width:100%;aspect-ratio:3/4;object-fit:cover;background:#fff;display:block; }
+.spc-footer { padding:6px 8px;display:flex;align-items:center;justify-content:space-between;gap:4px; }
+.spc-num { font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;color:rgba(255,255,255,.45); }
+.spc-edit-btn {
+  padding:3px 10px;border-radius:20px;border:1px solid rgba(139,124,255,.35);
+  background:rgba(139,124,255,.12);color:var(--a2);cursor:pointer;
+  font-size:.68rem;font-weight:600;font-family:'DM Sans',sans-serif;transition:all .13s;
+}
+.spc-edit-btn:hover { background:rgba(139,124,255,.25); }
+.spc-del-btn {
+  width:24px;height:24px;border-radius:6px;border:none;
+  background:transparent;color:rgba(255,255,255,.3);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:12px;transition:all .13s;
+}
+.spc-del-btn:hover { background:rgba(248,113,113,.15);color:var(--err); }
+.spc-badge-num {
+  position:absolute;top:6px;left:6px;
+  background:rgba(139,124,255,.85);backdrop-filter:blur(6px);
+  color:#fff;font-family:'Syne',sans-serif;font-weight:700;font-size:.62rem;
+  padding:2px 6px;border-radius:100px;pointer-events:none;
+}
+.spc-rot-icon {
+  position:absolute;top:6px;right:6px;font-size:.65rem;
+  background:rgba(0,0,0,.6);color:rgba(255,255,255,.5);
+  padding:2px 5px;border-radius:5px;pointer-events:none;
+}
+.spc-add-more {
+  border:1.5px dashed rgba(255,255,255,.15);border-radius:14px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:5px;cursor:pointer;min-height:120px;transition:all .18s;
+  color:rgba(255,255,255,.25);font-size:.75rem;font-weight:500;background:transparent;
+}
+.spc-add-more:hover { border-color:var(--a1);color:var(--a2);background:rgba(139,124,255,.06); }
+.spc-add-more span { font-size:1.2rem; }
+</style>
+
 <!-- SCANNER -->
 <div id="panel-scanner" class="panel">
-  <div class="ptitle">📷 Escáner IA de Documentos</div>
-  <p class="pdesc">Convierte fotos de documentos en PDFs perfectos. Detección automática de bordes, corrección de perspectiva y mejora de imagen con OpenCV. Funciona con cámara o fotos existentes.</p>
+  <div class="ptitle">📷 Escáner Inteligente</div>
+  <p class="pdesc">Captura documentos con detección automática de bordes. Edita, recorta, rota y ajusta cada página antes de exportar.</p>
 
-  <!-- TABS -->
-  <div class="tabs" style="margin-bottom:18px">
-    <button class="tab active" id="scan-tab-cam" onclick="scanShowTab('cam')">📷 Cámara</button>
-    <button class="tab" id="scan-tab-upload" onclick="scanShowTab('upload')">🖼️ Subir fotos</button>
+  <div class="tabs" style="margin-bottom:16px">
+    <button class="tab active" id="scan-tab-cam"    onclick="scanShowTab('cam')">📷 Cámara</button>
+    <button class="tab"        id="scan-tab-upload" onclick="scanShowTab('upload')">🖼️ Subir fotos</button>
   </div>
 
   <!-- CAM TAB -->
   <div id="scan-cam-panel">
-    <div style="background:linear-gradient(180deg,rgba(18,22,32,.9),rgba(12,16,24,.88));border:1.5px dashed var(--b2);border-radius:24px;overflow:hidden;position:relative">
-      <video id="scan-video" autoplay playsinline muted style="width:100%;max-height:380px;object-fit:cover;display:block;background:#000"></video>
-      <canvas id="scan-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none"></canvas>
-      <div id="scan-cam-placeholder" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px 30px;gap:12px">
-        <span style="font-size:3rem">📷</span>
-        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem">Activar cámara</div>
-        <div style="color:var(--t3);font-size:.82rem;text-align:center">La IA detectará automáticamente los bordes del documento</div>
-        <button class="abtn abtn-primary" onclick="scanStartCamera()" style="margin-top:6px">📷 Abrir cámara</button>
+    <div id="scan-viewfinder">
+      <video id="scan-video" autoplay playsinline muted style="display:none"></video>
+      <canvas id="scan-overlay"></canvas>
+      <div id="scan-cam-placeholder" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 24px;gap:14px">
+        <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,rgba(139,124,255,.18),rgba(125,211,252,.12));border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:2rem">📷</div>
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:#fff">Activar cámara</div>
+        <div style="color:rgba(255,255,255,.35);font-size:.82rem;text-align:center;max-width:280px;line-height:1.6">Detección automática de bordes en tiempo real. Toca el botón para capturar.</div>
+        <button class="abtn abtn-primary" onclick="scanStartCamera()" style="margin-top:4px">📷 Abrir cámara</button>
       </div>
+      <button id="scan-capture-float" onclick="scanCapture()" title="Capturar"></button>
+      <div id="scan-detect-pill" style="display:none"><div class="spill-dot"></div><span id="scan-detect-text">Apunta al documento…</span></div>
     </div>
-    <div id="scan-cam-controls" style="display:none;margin-top:12px">
-      <div class="btn-row">
-        <button class="abtn abtn-primary" onclick="scanCapture()" id="scan-capture-btn">📸 Capturar</button>
-        <button class="abtn abtn-secondary" onclick="scanStopCamera()">✖ Cerrar cámara</button>
-      </div>
-      <div style="margin-top:8px;font-size:.78rem;color:var(--t3);text-align:center" id="scan-detect-status">Apunta la cámara al documento…</div>
+    <div id="scan-cam-controls">
+      <button class="abtn abtn-secondary" style="flex:1" onclick="scanStopCamera()">✕ Cerrar cámara</button>
     </div>
   </div>
 
   <!-- UPLOAD TAB -->
   <div id="scan-upload-panel" style="display:none">
-    <div class="dz" id="dz-scanner" onclick="triggerFile('f-scanner')">
+    <div class="dz" id="dz-scanner" onclick="triggerFile('f-scanner')"
+      ondragover="event.preventDefault();this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="event.preventDefault();this.classList.remove('drag');scanHandleDrop(event)">
       <span class="dz-icon">🖼️</span>
-      <div class="dz-title">Sube fotos de documentos</div>
-      <div class="dz-sub">JPG, PNG, HEIC — múltiples páginas en orden</div>
-      <button class="dz-btn" onclick="event.stopPropagation();triggerFile('f-scanner')">🖼️ Seleccionar fotos</button>
+      <div class="dz-title">Arrastra fotos aquí</div>
+      <div class="dz-sub">JPG, PNG, HEIC, WebP — varias páginas a la vez</div>
+      <button class="dz-btn" onclick="event.stopPropagation();triggerFile('f-scanner')">📁 Seleccionar fotos</button>
     </div>
     <input type="file" id="f-scanner" accept="image/*" multiple onchange="scanAddImages(this)">
   </div>
 
   <!-- PAGES QUEUE -->
-  <div id="scan-pages-wrap" style="display:none;margin-top:18px">
+  <div id="scan-pages-wrap" style="display:none;margin-top:20px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem">Páginas a escanear <span id="scan-page-count" style="color:var(--a2)">0</span></div>
-      <button class="abtn abtn-danger" onclick="scanClearAll()" style="padding:6px 12px;font-size:.78rem">🗑️ Limpiar todo</button>
+      <div>
+        <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem">Páginas</span>
+        <span id="scan-page-count" style="color:var(--a2);font-family:'Syne',sans-serif;font-weight:800;margin-left:6px">0</span>
+      </div>
+      <button class="abtn abtn-danger" onclick="scanClearAll()" style="padding:5px 12px;font-size:.76rem">🗑️ Limpiar</button>
     </div>
-    <div id="scan-pages-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px"></div>
+    <div id="scan-pages-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px"></div>
+    <p style="font-size:.72rem;color:var(--t3);margin-top:8px">Toca <b style="color:var(--a2)">Editar</b> para recortar, rotar y ajustar cada página individualmente</p>
   </div>
 
-  <!-- PROCESSING OPTIONS -->
-  <div id="scan-options" style="display:none;margin-top:18px;flex-direction:column;gap:12px">
-    <div>
-      <div class="clabel">Mejora de imagen</div>
-      <div class="ogrid" style="grid-template-columns:repeat(2,1fr)">
-        <div class="ocard sel" id="scan-filter-doc" onclick="scanSelFilter('doc')">
-          <div class="ocard-ico">📄</div>
-          <div><div class="ocard-t">Documento</div><div class="ocard-s">B&N nítido, ideal para texto</div></div>
-        </div>
-        <div class="ocard" id="scan-filter-color" onclick="scanSelFilter('color')">
-          <div class="ocard-ico">🎨</div>
-          <div><div class="ocard-t">Color</div><div class="ocard-s">Colores naturales preservados</div></div>
-        </div>
-        <div class="ocard" id="scan-filter-gray" onclick="scanSelFilter('gray')">
-          <div class="ocard-ico">🌫️</div>
-          <div><div class="ocard-t">Escala de grises</div><div class="ocard-s">Tonos suaves, menor peso</div></div>
-        </div>
-        <div class="ocard" id="scan-filter-enhance" onclick="scanSelFilter('enhance')">
-          <div class="ocard-ico">✨</div>
-          <div><div class="ocard-t">Mejorado</div><div class="ocard-s">Contraste y nitidez aumentados</div></div>
-        </div>
-      </div>
-    </div>
+  <!-- OPTIONS -->
+  <div id="scan-options" style="display:none;margin-top:20px;flex-direction:column;gap:14px">
     <div class="crow">
       <div class="cgroup">
         <div class="clabel">Tamaño de página</div>
         <select class="cselect" id="scan-page-size" style="width:100%">
           <option value="a4">A4 (210×297 mm)</option>
           <option value="letter">Letter (216×279 mm)</option>
-          <option value="auto" selected>Auto (detectar)</option>
+          <option value="auto" selected>Auto (por imagen)</option>
         </select>
       </div>
       <div class="cgroup">
@@ -866,11 +1122,100 @@ hr.div{border:none;height:1px;background:var(--b1);margin:18px 0}
     </div>
     <div class="btn-row">
       <button class="abtn abtn-primary" onclick="doScan()" id="btn-scan">📄 Generar PDF</button>
-      <button class="abtn abtn-secondary" onclick="scanClearAll()">Limpiar</button>
+      <button class="abtn abtn-secondary" onclick="scanClearAll()">Limpiar todo</button>
     </div>
   </div>
 
   <div class="rbox" id="r-scanner"></div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SCAN REVIEW SCREEN (Adobe Scan style)
+════════════════════════════════════════════ -->
+<div id="scan-review-screen">
+
+  <!-- Top bar -->
+  <div id="sr-topbar">
+    <button class="sr-top-btn" onclick="srClose()">✕ Cerrar</button>
+    <div class="sr-title">Editar escaneo · <span id="sr-page-label" style="color:var(--a2)">Pág 1/1</span></div>
+    <button class="sr-top-btn primary" onclick="srSaveAndClose()">✓ Guardar</button>
+  </div>
+
+  <!-- Main image -->
+  <div id="sr-image-area">
+    <canvas id="sr-canvas"></canvas>
+    <div id="sr-crop-box">
+      <div class="sr-corner tl" data-h="tl"></div>
+      <div class="sr-corner tr" data-h="tr"></div>
+      <div class="sr-corner bl" data-h="bl"></div>
+      <div class="sr-corner br" data-h="br"></div>
+      <div class="sr-edge et" data-h="et"></div>
+      <div class="sr-edge eb" data-h="eb"></div>
+      <div class="sr-edge el" data-h="el"></div>
+      <div class="sr-edge er" data-h="er"></div>
+    </div>
+  </div>
+
+  <!-- Page strip -->
+  <div id="sr-strip">
+    <!-- Populated dynamically -->
+  </div>
+
+  <!-- Bottom toolbar -->
+  <div id="sr-toolbar">
+    <div id="sr-tool-tabs">
+      <div class="sr-tab active" data-tool="filters"  onclick="srShowTool('filters')"><span>🎨</span>Filtros</div>
+      <div class="sr-tab"        data-tool="crop"     onclick="srShowTool('crop')"><span>✂️</span>Recortar</div>
+      <div class="sr-tab"        data-tool="rotate"   onclick="srShowTool('rotate')"><span>↻</span>Rotar</div>
+      <div class="sr-tab"        data-tool="adjust"   onclick="srShowTool('adjust')"><span>☀️</span>Ajustar</div>
+    </div>
+    <div id="sr-tool-panels">
+
+      <!-- FILTERS -->
+      <div class="sr-tool-panel show" id="srp-filters">
+        <div class="sr-filters" id="sr-filter-row">
+          <!-- Generated by JS -->
+        </div>
+      </div>
+
+      <!-- CROP -->
+      <div class="sr-tool-panel" id="srp-crop">
+        <div class="sr-crop-hint">Arrastra las esquinas para recortar · El área oscura queda fuera</div>
+        <div class="sr-crop-actions">
+          <button class="sr-top-btn" onclick="srCropReset()">↺ Restablecer</button>
+          <button class="sr-top-btn primary" onclick="srCropApply()">✓ Aplicar recorte</button>
+        </div>
+      </div>
+
+      <!-- ROTATE -->
+      <div class="sr-tool-panel" id="srp-rotate">
+        <div class="sr-rotate-btns">
+          <button class="sr-rot-btn" onclick="srRotate(-90)"><span>↺</span>−90°</button>
+          <button class="sr-rot-btn" onclick="srRotate(90)"><span>↻</span>+90°</button>
+          <button class="sr-rot-btn" onclick="srRotate(180)"><span>↕</span>180°</button>
+          <button class="sr-rot-btn" id="sr-fliph-btn" onclick="srFlip('h')"><span>⇔</span>Voltear H</button>
+          <button class="sr-rot-btn" id="sr-flipv-btn" onclick="srFlip('v')"><span>⇕</span>Voltear V</button>
+        </div>
+      </div>
+
+      <!-- ADJUST -->
+      <div class="sr-tool-panel" id="srp-adjust">
+        <div class="sr-adjust-row">
+          <div class="sr-slider-row">
+            <span class="sr-slider-icon">☀️</span>
+            <input type="range" class="sr-slider" id="sr-brightness" min="-80" max="80" value="0" oninput="srUpdateAdjust()">
+            <span class="sr-slider-val" id="sr-brightness-val">0</span>
+          </div>
+          <div class="sr-slider-row">
+            <span class="sr-slider-icon">◑</span>
+            <input type="range" class="sr-slider" id="sr-contrast"   min="-60" max="100" value="0" oninput="srUpdateAdjust()">
+            <span class="sr-slider-val" id="sr-contrast-val">0</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
 </div>
 
 
@@ -2567,47 +2912,39 @@ async function doCompress() {
   if(btn){btn.disabled=false;btn.innerHTML=btn._orig||'📦 Comprimir PDFs';}
 }
 
-// ── SCANNER — OpenCV.js + jscanify ────────────────────────────────
-// Detección automática de documentos, corrección de perspectiva, export PDF
-let scanPages = [];   // { canvas, filter }
-let scanFilter = 'doc';
-let scanStream = null;
+// ══════════════════════════════════════════════════════════════════
+// SCANNER v3 — Adobe Scan style: inline review + editor
+// ══════════════════════════════════════════════════════════════════
+let scanPages   = []; // {rawCanvas, rotation, flipH, flipV, crop, brightness, contrast, filter}
+let scanFilter  = 'doc';
+let scanStream  = null;
 let scanDetectInterval = null;
-let _cvReady = false;
+let _cvReady    = false;
 let _scannerLib = null;
+let _scanDetected = false;
+let _detectLostTimer = null;
 
-// Cargar OpenCV.js (WASM, ~8 MB)
 function loadOpenCV() {
   return new Promise(resolve => {
     if (window.cv && window.cv.imread) { _cvReady=true; resolve(); return; }
     const s = document.createElement('script');
-    s.src = 'https://docs.opencv.org/4.8.0/opencv.js';
-    s.async = true;
+    s.src = 'https://docs.opencv.org/4.8.0/opencv.js'; s.async=true;
     s.onload = () => {
-      const check = setInterval(()=>{
-        if (window.cv && window.cv.imread) {
-          clearInterval(check); _cvReady=true; resolve();
-        }
-      },100);
+      const chk=setInterval(()=>{ if(window.cv&&window.cv.imread){clearInterval(chk);_cvReady=true;resolve();} },100);
     };
     document.head.appendChild(s);
   });
 }
-
-// Cargar jscanify (depende de OpenCV)
 function loadJscanify() {
   return new Promise(resolve => {
     if (window.jscanify) { resolve(); return; }
     const s = document.createElement('script');
     s.src = 'https://cdn.jsdelivr.net/gh/ColonelParrot/jscanify@master/src/jscanify.min.js';
-    s.onload = resolve;
-    document.head.appendChild(s);
+    s.onload=resolve; document.head.appendChild(s);
   });
 }
-
 async function ensureScannerLibs() {
-  await loadOpenCV();
-  await loadJscanify();
+  await loadOpenCV(); await loadJscanify();
   if (!_scannerLib) _scannerLib = new jscanify();
   return _scannerLib;
 }
@@ -2615,191 +2952,576 @@ async function ensureScannerLibs() {
 function scanShowTab(tab) {
   document.getElementById('scan-tab-cam').classList.toggle('active', tab==='cam');
   document.getElementById('scan-tab-upload').classList.toggle('active', tab==='upload');
-  document.getElementById('scan-cam-panel').style.display = tab==='cam'?'block':'none';
-  document.getElementById('scan-upload-panel').style.display = tab==='upload'?'block':'none';
+  document.getElementById('scan-cam-panel').style.display   = tab==='cam'?'block':'none';
+  document.getElementById('scan-upload-panel').style.display= tab==='upload'?'block':'none';
   if (tab==='upload') scanStopCamera();
 }
-
 function scanSelFilter(f) {
-  scanFilter = f;
+  scanFilter=f;
   ['doc','color','gray','enhance'].forEach(x=>document.getElementById('scan-filter-'+x)?.classList.remove('sel'));
   document.getElementById('scan-filter-'+f)?.classList.add('sel');
-  // Re-aplicar filtro a vista previa de páginas
   scanRenderThumbs();
 }
 
+// ── Camera ──────────────────────────────────────────────────────
 async function scanStartCamera() {
   try {
-    const scanner = await ensureScannerLibs();
-    const ph = document.getElementById('scan-cam-placeholder');
-    const video = document.getElementById('scan-video');
-    const controls = document.getElementById('scan-cam-controls');
-    const status = document.getElementById('scan-detect-status');
-    if(ph) ph.style.display='none';
-
-    scanStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080} }
+    const scanner=await ensureScannerLibs();
+    const ph=document.getElementById('scan-cam-placeholder');
+    const video=document.getElementById('scan-video');
+    const controls=document.getElementById('scan-cam-controls');
+    const pill=document.getElementById('scan-detect-pill');
+    const capBtn=document.getElementById('scan-capture-float');
+    const vf=document.getElementById('scan-viewfinder');
+    ph.style.display='none';
+    scanStream=await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080} }
     });
-    video.srcObject = scanStream;
-    video.style.display='block';
-    if(controls) controls.style.display='flex';
-
-    // Detección de bordes en tiempo real sobre overlay canvas
-    const overlay = document.getElementById('scan-overlay');
-    scanDetectInterval = setInterval(async ()=>{
+    video.srcObject=scanStream; video.style.display='block';
+    controls.style.display='flex'; pill.style.display='flex'; capBtn.style.display='flex';
+    const overlay=document.getElementById('scan-overlay');
+    let frame=0;
+    scanDetectInterval=setInterval(async()=>{
       if(!video.videoWidth) return;
-      overlay.width = video.videoWidth;
-      overlay.height = video.videoHeight;
+      frame++;
+      if(frame%2!==0) return; // ~15fps de análisis
+      overlay.width=video.videoWidth; overlay.height=video.videoHeight;
+      const octx=overlay.getContext('2d');
       try {
-        const tmpC = document.createElement('canvas');
-        tmpC.width = video.videoWidth; tmpC.height = video.videoHeight;
-        tmpC.getContext('2d').drawImage(video,0,0);
-        const result = scanner.highlightPaper(tmpC);
-        const octx = overlay.getContext('2d');
+        const tmp=document.createElement('canvas');
+        tmp.width=video.videoWidth; tmp.height=video.videoHeight;
+        tmp.getContext('2d').drawImage(video,0,0);
+        const result=scanner.highlightPaper(tmp);
+        // Dibujar con alpha bajo para no ser agresivo
         octx.clearRect(0,0,overlay.width,overlay.height);
+        octx.globalAlpha=0.75;
         octx.drawImage(result,0,0,overlay.width,overlay.height);
-        if(status) status.textContent = '✅ Documento detectado — presiona Capturar';
-      } catch(e) {
-        if(status) status.textContent = 'Apunta la cámara al documento…';
+        octx.globalAlpha=1;
+        if(_detectLostTimer){ clearTimeout(_detectLostTimer); _detectLostTimer=null; }
+        if(!_scanDetected){
+          _scanDetected=true;
+          vf.classList.add('detected');
+          document.getElementById('scan-detect-text').textContent='Documento detectado — toca para capturar';
+        }
+      } catch(e){
+        if(!_detectLostTimer){
+          _detectLostTimer=setTimeout(()=>{
+            _scanDetected=false;
+            vf.classList.remove('detected');
+            document.getElementById('scan-detect-text').textContent='Apunta al documento…';
+            octx.clearRect(0,0,overlay.width,overlay.height);
+            _detectLostTimer=null;
+          },700);
+        }
       }
-    }, 300);
-  } catch(e) {
-    notify('No se pudo acceder a la cámara: '+e.message,'err');
-  }
+    },60);
+  } catch(e){ notify('No se pudo acceder a la cámara: '+e.message,'err'); }
 }
 
-function scanStopCamera() {
-  if(scanDetectInterval){ clearInterval(scanDetectInterval); scanDetectInterval=null; }
-  if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; }
+function scanStopCamera(){
+  if(scanDetectInterval){clearInterval(scanDetectInterval);scanDetectInterval=null;}
+  if(_detectLostTimer){clearTimeout(_detectLostTimer);_detectLostTimer=null;}
+  if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}
+  _scanDetected=false;
+  const vf=document.getElementById('scan-viewfinder');
+  vf.classList.remove('detected');
   const video=document.getElementById('scan-video');
   const controls=document.getElementById('scan-cam-controls');
   const ph=document.getElementById('scan-cam-placeholder');
   const overlay=document.getElementById('scan-overlay');
+  const pill=document.getElementById('scan-detect-pill');
+  const capBtn=document.getElementById('scan-capture-float');
   if(video){video.srcObject=null;video.style.display='none';}
   if(controls) controls.style.display='none';
   if(ph) ph.style.display='flex';
-  if(overlay){ const c=overlay.getContext('2d'); c.clearRect(0,0,overlay.width,overlay.height); }
+  if(pill) pill.style.display='none';
+  if(capBtn) capBtn.style.display='none';
+  if(overlay) overlay.getContext('2d').clearRect(0,0,overlay.width,overlay.height);
 }
 
-async function scanCapture() {
-  const scanner = await ensureScannerLibs();
-  const video = document.getElementById('scan-video');
+async function scanCapture(){
+  const scanner=await ensureScannerLibs();
+  const video=document.getElementById('scan-video');
   if(!video||!video.videoWidth){notify('Cámara no activa','err');return;}
+  // Flash
+  const vf=document.getElementById('scan-viewfinder');
+  vf.style.transition='none';vf.style.filter='brightness(2.2)';
+  setTimeout(()=>{vf.style.transition='filter .3s ease';vf.style.filter='';},60);
   const src=document.createElement('canvas');
   src.width=video.videoWidth; src.height=video.videoHeight;
   src.getContext('2d').drawImage(video,0,0);
-  try {
-    const cropped = scanner.extractPaper(src, src.width, src.height);
-    scanPages.push({rawCanvas:cropped, filter:scanFilter});
-    scanUpdateUI();
-    notify(`📸 Página ${scanPages.length} capturada`,'ok');
-  } catch(e) {
-    // Si no detecta documento, agregar la foto directa
-    scanPages.push({rawCanvas:src, filter:scanFilter});
-    scanUpdateUI();
-    notify('Foto agregada (sin detección de bordes)','info');
-  }
+  let raw=src;
+  try { raw=scanner.extractPaper(src,src.width,src.height); } catch(e){}
+  const idx=scanPages.length;
+  scanPages.push({rawCanvas:raw,rotation:0,flipH:false,flipV:false,crop:null,brightness:0,contrast:0,filter:scanFilter});
+  scanUpdateUI();
+  notify(`📸 Pág. ${scanPages.length} capturada`,'ok');
+  // Abrir editor inmediatamente (como Adobe Scan)
+  setTimeout(()=>srOpen(idx),180);
 }
 
-async function scanAddImages(input) {
-  const scanner = await ensureScannerLibs();
-  const files = Array.from(input.files||[]);
-  for(const f of files) {
-    const url = URL.createObjectURL(f);
-    const img = await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
+async function scanHandleDrop(e){
+  const files=Array.from(e.dataTransfer.files||[]).filter(f=>f.type.startsWith('image/'));
+  if(!files.length) return;
+  await scanProcessFiles(files);
+}
+async function scanAddImages(input){
+  await scanProcessFiles(Array.from(input.files||[]));
+  input.value='';
+}
+async function scanProcessFiles(files){
+  const scanner=await ensureScannerLibs();
+  notify(`Procesando ${files.length} imagen(es)…`);
+  const firstIdx=scanPages.length;
+  for(const f of files){
+    const url=URL.createObjectURL(f);
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});
     const src=document.createElement('canvas');
     src.width=img.naturalWidth; src.height=img.naturalHeight;
     src.getContext('2d').drawImage(img,0,0);
-    try {
-      const cropped = scanner.extractPaper(src, src.width, src.height);
-      scanPages.push({rawCanvas:cropped, filter:scanFilter});
-    } catch(e) {
-      scanPages.push({rawCanvas:src, filter:scanFilter});
-    }
+    let raw=src;
+    try{raw=scanner.extractPaper(src,src.width,src.height);}catch(e){}
+    scanPages.push({rawCanvas:raw,rotation:0,flipH:false,flipV:false,crop:null,brightness:0,contrast:0,filter:scanFilter});
     URL.revokeObjectURL(url);
   }
-  input.value='';
   scanUpdateUI();
-  notify(`${files.length} foto(s) agregada(s)`,'ok');
+  // Abrir en el editor directamente si solo hay una
+  if(files.length===1){
+    setTimeout(()=>srOpen(firstIdx),180);
+  } else {
+    notify(`✅ ${files.length} imágenes listas — toca Editar para ajustar`,'ok');
+  }
 }
 
-// Aplicar filtro de imagen (documento, color, grises, mejorado)
-function applyFilter(srcCanvas, filter) {
-  const out = document.createElement('canvas');
-  out.width = srcCanvas.width; out.height = srcCanvas.height;
-  const ctx = out.getContext('2d');
-  ctx.drawImage(srcCanvas,0,0);
-  if(filter==='color') return out;
-  const id = ctx.getImageData(0,0,out.width,out.height);
-  const d = id.data;
+// ── Transformations ──────────────────────────────────────────────
+function applyPageTransforms(p, includeCrop=true){
+  let c=p.rawCanvas;
+  const r=((p.rotation%360)+360)%360;
+  if(r!==0){
+    const out=document.createElement('canvas');
+    if(r===90||r===270){out.width=c.height;out.height=c.width;}
+    else{out.width=c.width;out.height=c.height;}
+    const ctx=out.getContext('2d');
+    ctx.translate(out.width/2,out.height/2);
+    ctx.rotate(r*Math.PI/180);
+    ctx.drawImage(c,-c.width/2,-c.height/2);
+    c=out;
+  }
+  if(p.flipH||p.flipV){
+    const out=document.createElement('canvas');
+    out.width=c.width; out.height=c.height;
+    const ctx=out.getContext('2d');
+    ctx.translate(p.flipH?c.width:0,p.flipV?c.height:0);
+    ctx.scale(p.flipH?-1:1,p.flipV?-1:1);
+    ctx.drawImage(c,0,0);
+    c=out;
+  }
+  if(includeCrop && p.crop){
+    const cr=p.crop;
+    const out=document.createElement('canvas');
+    out.width=Math.max(1,Math.round(cr.w)); out.height=Math.max(1,Math.round(cr.h));
+    out.getContext('2d').drawImage(c,cr.x,cr.y,cr.w,cr.h,0,0,cr.w,cr.h);
+    c=out;
+  }
+  return c;
+}
+
+function applyFilter(src, filter, brightness=0, contrast=0){
+  const out=document.createElement('canvas');
+  out.width=src.width; out.height=src.height;
+  const ctx=out.getContext('2d');
+  ctx.drawImage(src,0,0);
+  const id=ctx.getImageData(0,0,out.width,out.height);
+  const d=id.data;
   for(let i=0;i<d.length;i+=4){
-    const r=d[i],g=d[i+1],b=d[i+2];
-    const gray=0.299*r+0.587*g+0.114*b;
-    if(filter==='gray'){
-      d[i]=d[i+1]=d[i+2]=gray;
-    } else if(filter==='doc'){
-      // Umbral adaptativo simple — blanco y negro nítido
-      const t=128; const bw=gray>t?255:0;
-      d[i]=d[i+1]=d[i+2]=bw;
-    } else if(filter==='enhance'){
-      // Aumentar contraste y nitidez
-      const factor=1.5; const c=Math.min(255,Math.max(0,factor*(gray-128)+128));
-      d[i]=d[i+1]=d[i+2]=c;
+    let r=d[i],g=d[i+1],b=d[i+2];
+    let gray=0.299*r+0.587*g+0.114*b;
+    r+=brightness; g+=brightness; b+=brightness; gray+=brightness;
+    if(contrast!==0){
+      const f=259*(contrast+255)/(255*(259-contrast));
+      r=f*(r-128)+128; g=f*(g-128)+128; b=f*(b-128)+128; gray=f*(gray-128)+128;
     }
+    const cl=v=>Math.min(255,Math.max(0,Math.round(v)));
+    if(filter==='color'){ d[i]=cl(r);d[i+1]=cl(g);d[i+2]=cl(b); }
+    else if(filter==='gray'){ const v=cl(gray);d[i]=d[i+1]=d[i+2]=v; }
+    else if(filter==='doc'){ const v=gray>140?255:0;d[i]=d[i+1]=d[i+2]=v; }
+    else if(filter==='enhance'){ const v=cl(1.65*(gray-128)+128);d[i]=d[i+1]=d[i+2]=v; }
   }
   ctx.putImageData(id,0,0);
   return out;
 }
 
-function scanUpdateUI() {
-  const wrap=document.getElementById('scan-pages-wrap');
-  const opts=document.getElementById('scan-options');
-  const cnt=document.getElementById('scan-page-count');
+function scanUpdateUI(){
   const has=scanPages.length>0;
-  if(wrap) wrap.style.display=has?'block':'none';
-  if(opts) opts.style.display=has?'flex':'none';
-  if(cnt) cnt.textContent=scanPages.length;
+  document.getElementById('scan-pages-wrap').style.display=has?'block':'none';
+  document.getElementById('scan-options').style.display=has?'flex':'none';
+  document.getElementById('scan-page-count').textContent=scanPages.length;
   scanRenderThumbs();
 }
 
-function scanRenderThumbs() {
+function scanRenderThumbs(){
   const grid=document.getElementById('scan-pages-grid');
   if(!grid) return;
   grid.innerHTML='';
   scanPages.forEach((p,i)=>{
-    const filtered=applyFilter(p.rawCanvas,scanFilter);
-    const thumb=document.createElement('canvas');
-    const maxW=130,maxH=180;
-    const scale=Math.min(maxW/filtered.width,maxH/filtered.height,1);
-    thumb.width=filtered.width*scale; thumb.height=filtered.height*scale;
-    thumb.getContext('2d').drawImage(filtered,0,0,thumb.width,thumb.height);
+    const transformed=applyPageTransforms(p);
+    const filtered=applyFilter(transformed, p.filter||scanFilter, p.brightness, p.contrast);
     const card=document.createElement('div');
-    card.style.cssText='background:var(--s2);border:1px solid var(--b1);border-radius:10px;overflow:hidden;position:relative';
+    card.className='spc-card';
+    const badge=document.createElement('div');
+    badge.className='spc-badge-num'; badge.textContent=i+1;
     const img=document.createElement('img');
-    img.src=thumb.toDataURL(); img.style.cssText='width:100%;display:block;object-fit:contain;background:#fff';
+    img.src=filtered.toDataURL('image/jpeg',.82);
+    img.style.cssText='width:100%;aspect-ratio:3/4;object-fit:cover;background:#fff;display:block';
+    const rotBadge=document.createElement('div');
+    rotBadge.className='spc-rot-icon';
+    const rd=((p.rotation%360)+360)%360;
+    rotBadge.textContent=rd?rd+'°':''; rotBadge.style.display=rd?'block':'none';
     const footer=document.createElement('div');
-    footer.style.cssText='padding:4px 8px;display:flex;align-items:center;justify-content:space-between';
-    footer.innerHTML=`<span style="font-size:.72rem;color:var(--t3)">Pág. ${i+1}</span>
-      <button onclick="scanRemovePage(${i})" style="background:none;border:none;color:var(--err);cursor:pointer;font-size:13px" title="Eliminar">✕</button>`;
-    card.appendChild(img); card.appendChild(footer);
+    footer.className='spc-footer';
+    footer.innerHTML=`<button class="spc-edit-btn" onclick="srOpen(${i})">✏️ Editar</button><button class="spc-del-btn" onclick="scanRemovePage(${i})" title="Eliminar">✕</button>`;
+    card.appendChild(badge);card.appendChild(img);card.appendChild(rotBadge);card.appendChild(footer);
     grid.appendChild(card);
   });
+  // Add more
+  const addMore=document.createElement('div');
+  addMore.className='spc-add-more';
+  addMore.onclick=()=>triggerFile('f-scanner');
+  addMore.innerHTML='<span>＋</span><div style="text-align:center">Añadir<br>páginas</div>';
+  grid.appendChild(addMore);
 }
 
-function scanRemovePage(i) {
-  scanPages.splice(i,1);
-  scanUpdateUI();
-}
-
-function scanClearAll() {
-  scanPages=[];
-  scanStopCamera();
-  scanUpdateUI();
+function scanRemovePage(i){ scanPages.splice(i,1); scanUpdateUI(); }
+function scanClearAll(){
+  scanPages=[]; scanStopCamera(); scanUpdateUI();
   const rbox=document.getElementById('r-scanner');
   if(rbox){rbox.className='rbox';rbox.innerHTML='';}
 }
 
-async function doScan() {
+// ══════════════════════════════════════════════════════════════════
+// SCAN REVIEW SCREEN (SR) — Adobe Scan style inline editor
+// ══════════════════════════════════════════════════════════════════
+const SR = {
+  pageIdx: -1,
+  rotation: 0, flipH:false, flipV:false,
+  crop: null,
+  brightness: 0, contrast: 0,
+  filter: 'doc',
+  cropActive: false,
+  cropDrag: null,
+  cropRect: null,    // {x,y,w,h} in screen px relative to image area
+  workCanvas: null,  // after rot+flip, before crop
+};
+
+const SR_FILTERS = [
+  {id:'doc',    label:'Doc B&N'},
+  {id:'color',  label:'Color'},
+  {id:'gray',   label:'Grises'},
+  {id:'enhance',label:'Mejorado'},
+];
+
+function srOpen(idx){
+  const p=scanPages[idx];
+  SR.pageIdx=idx;
+  SR.rotation=p.rotation??0;
+  SR.flipH=p.flipH??false;
+  SR.flipV=p.flipV??false;
+  SR.crop=p.crop?{...p.crop}:null;
+  SR.brightness=p.brightness??0;
+  SR.contrast=p.contrast??0;
+  SR.filter=p.filter??scanFilter;
+  SR.cropActive=false; SR.cropDrag=null; SR.cropRect=null;
+
+  // UI reset
+  document.getElementById('sr-brightness').value=SR.brightness;
+  document.getElementById('sr-contrast').value=SR.contrast;
+  document.getElementById('sr-brightness-val').textContent=SR.brightness;
+  document.getElementById('sr-contrast-val').textContent=SR.contrast;
+  document.getElementById('sr-fliph-btn').classList.toggle('active',SR.flipH);
+  document.getElementById('sr-flipv-btn').classList.toggle('active',SR.flipV);
+  document.getElementById('sr-crop-box').style.display='none';
+
+  srShowTool('filters');
+  srBuildFilterThumbs();
+  srBuildStrip();
+  srUpdatePageLabel();
+
+  document.getElementById('scan-review-screen').classList.add('open');
+  document.body.style.overflow='hidden';
+  srRender();
+}
+
+function srClose(){
+  document.getElementById('scan-review-screen').classList.remove('open');
+  document.body.style.overflow='';
+  SR.cropActive=false;
+  document.getElementById('sr-crop-box').style.display='none';
+}
+
+function srSaveAndClose(){
+  if(SR.pageIdx<0){srClose();return;}
+  const p=scanPages[SR.pageIdx];
+  p.rotation=SR.rotation; p.flipH=SR.flipH; p.flipV=SR.flipV;
+  p.crop=SR.crop?{...SR.crop}:null;
+  p.brightness=SR.brightness; p.contrast=SR.contrast; p.filter=SR.filter;
+  srClose();
+  scanRenderThumbs();
+  notify('✅ Cambios guardados','ok');
+}
+
+function srBuildWorkCanvas(){
+  const p=scanPages[SR.pageIdx];
+  let c=p.rawCanvas;
+  const r=((SR.rotation%360)+360)%360;
+  if(r!==0){
+    const out=document.createElement('canvas');
+    if(r===90||r===270){out.width=c.height;out.height=c.width;}
+    else{out.width=c.width;out.height=c.height;}
+    const ctx=out.getContext('2d');
+    ctx.translate(out.width/2,out.height/2); ctx.rotate(r*Math.PI/180);
+    ctx.drawImage(c,-c.width/2,-c.height/2);
+    c=out;
+  }
+  if(SR.flipH||SR.flipV){
+    const out=document.createElement('canvas');
+    out.width=c.width; out.height=c.height;
+    const ctx=out.getContext('2d');
+    ctx.translate(SR.flipH?c.width:0,SR.flipV?c.height:0);
+    ctx.scale(SR.flipH?-1:1,SR.flipV?-1:1);
+    ctx.drawImage(c,0,0);
+    c=out;
+  }
+  SR.workCanvas=c;
+  return c;
+}
+
+function srRender(){
+  const work=srBuildWorkCanvas();
+  const ec=document.getElementById('sr-canvas');
+  let src=work;
+  // Apply crop preview if crop is saved
+  if(SR.crop){
+    const cr=SR.crop;
+    const tmp=document.createElement('canvas');
+    tmp.width=Math.max(1,Math.round(cr.w)); tmp.height=Math.max(1,Math.round(cr.h));
+    tmp.getContext('2d').drawImage(work,cr.x,cr.y,cr.w,cr.h,0,0,cr.w,cr.h);
+    src=tmp;
+  }
+  const preview=applyFilter(src,SR.filter,SR.brightness,SR.contrast);
+  ec.width=preview.width; ec.height=preview.height;
+  ec.getContext('2d').drawImage(preview,0,0);
+  if(SR.cropActive) srPositionCropBox();
+}
+
+// ── Tool tabs ──────────────────────────────────────────────────
+function srShowTool(tool){
+  document.querySelectorAll('.sr-tab').forEach(t=>t.classList.toggle('active',t.dataset.tool===tool));
+  document.querySelectorAll('.sr-tool-panel').forEach(p=>p.classList.remove('show'));
+  document.getElementById('srp-'+tool)?.classList.add('show');
+  // Crop mode
+  if(tool==='crop'){
+    SR.cropActive=true;
+    // Reset crop display to full image
+    srInitCropBox();
+  } else {
+    if(SR.cropActive){ SR.cropActive=false; document.getElementById('sr-crop-box').style.display='none'; }
+  }
+}
+
+// ── Filters ──────────────────────────────────────────────────
+function srBuildFilterThumbs(){
+  const row=document.getElementById('sr-filter-row');
+  row.innerHTML='';
+  const work=srBuildWorkCanvas();
+  SR_FILTERS.forEach(f=>{
+    const card=document.createElement('div');
+    card.className='sr-filter-card'+(f.id===SR.filter?' active':'');
+    card.onclick=()=>srSetFilter(f.id);
+    const thumbDiv=document.createElement('div');
+    thumbDiv.className='sr-filter-thumb';
+    const thumbCanvas=document.createElement('canvas');
+    thumbCanvas.className='sr-filter-canvas';
+    thumbDiv.appendChild(thumbCanvas);
+    const label=document.createElement('div');
+    label.className='sr-filter-label'; label.textContent=f.label;
+    card.appendChild(thumbDiv); card.appendChild(label);
+    row.appendChild(card);
+    // Draw async
+    requestAnimationFrame(()=>{
+      const filtered=applyFilter(work,f.id,SR.brightness,SR.contrast);
+      thumbCanvas.width=filtered.width; thumbCanvas.height=filtered.height;
+      thumbCanvas.style.cssText='width:100%;height:100%;object-fit:cover;display:block';
+      thumbCanvas.getContext('2d').drawImage(filtered,0,0);
+    });
+  });
+}
+
+function srSetFilter(fid){
+  SR.filter=fid;
+  document.querySelectorAll('.sr-filter-card').forEach(c=>c.classList.toggle('active',c.onclick.toString().includes("'"+fid+"'")));
+  // Re-mark active
+  document.querySelectorAll('.sr-filter-card').forEach((c,i)=>{
+    c.classList.toggle('active', SR_FILTERS[i]?.id===fid);
+  });
+  srRender();
+}
+
+// ── Strip ──────────────────────────────────────────────────────
+function srBuildStrip(){
+  const strip=document.getElementById('sr-strip');
+  strip.innerHTML='';
+  scanPages.forEach((p,i)=>{
+    const thumb=document.createElement('div');
+    thumb.className='sr-thumb'+(i===SR.pageIdx?' active':'');
+    thumb.onclick=()=>srSwitchPage(i);
+    const work=applyPageTransforms(p);
+    const filtered=applyFilter(work,p.filter||'doc',p.brightness||0,p.contrast||0);
+    const img=document.createElement('img');
+    img.src=filtered.toDataURL('image/jpeg',.7);
+    const num=document.createElement('div'); num.className='sr-thumb-num'; num.textContent=i+1;
+    thumb.appendChild(img); thumb.appendChild(num);
+    strip.appendChild(thumb);
+  });
+  // Add
+  const addBtn=document.createElement('button');
+  addBtn.className='sr-add-thumb'; addBtn.textContent='＋';
+  addBtn.title='Agregar más páginas';
+  addBtn.onclick=()=>{ srClose(); setTimeout(()=>triggerFile('f-scanner'),100); };
+  strip.appendChild(addBtn);
+  // Scroll active into view
+  setTimeout(()=>{
+    const active=strip.querySelector('.sr-thumb.active');
+    if(active) active.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+  },80);
+}
+
+function srSwitchPage(idx){
+  srSaveAndClose();
+  setTimeout(()=>srOpen(idx),50);
+}
+
+function srUpdatePageLabel(){
+  document.getElementById('sr-page-label').textContent=`Pág ${SR.pageIdx+1}/${scanPages.length}`;
+}
+
+// ── Rotate / Flip ─────────────────────────────────────────────
+function srRotate(deg){
+  SR.rotation=((SR.rotation+deg)%360+360)%360;
+  SR.crop=null; // reset crop on rotate
+  srRender();
+}
+function srFlip(dir){
+  if(dir==='h'){SR.flipH=!SR.flipH;document.getElementById('sr-fliph-btn').classList.toggle('active',SR.flipH);}
+  else         {SR.flipV=!SR.flipV;document.getElementById('sr-flipv-btn').classList.toggle('active',SR.flipV);}
+  SR.crop=null;
+  srRender();
+}
+
+// ── Adjust ────────────────────────────────────────────────────
+function srUpdateAdjust(){
+  SR.brightness=parseInt(document.getElementById('sr-brightness').value)||0;
+  SR.contrast  =parseInt(document.getElementById('sr-contrast').value)  ||0;
+  document.getElementById('sr-brightness-val').textContent=SR.brightness;
+  document.getElementById('sr-contrast-val').textContent=SR.contrast;
+  srRender();
+  // Rebuild filter thumbs with new adjust values
+  srBuildFilterThumbs();
+}
+
+// ── Crop ──────────────────────────────────────────────────────
+function srInitCropBox(){
+  const ec=document.getElementById('sr-canvas');
+  const area=document.getElementById('sr-image-area');
+  const er=ec.getBoundingClientRect();
+  const ar=area.getBoundingClientRect();
+  SR.cropRect={
+    x:er.left-ar.left, y:er.top-ar.top,
+    w:er.width, h:er.height
+  };
+  srPositionCropBox();
+}
+
+function srPositionCropBox(){
+  const box=document.getElementById('sr-crop-box');
+  const cr=SR.cropRect;
+  if(!cr){ box.style.display='none'; return; }
+  box.style.cssText=`display:block;position:absolute;left:${cr.x}px;top:${cr.y}px;width:${cr.w}px;height:${cr.h}px;`;
+}
+
+function srCropReset(){
+  SR.crop=null;
+  srInitCropBox();
+  srRender();
+}
+
+function srCropApply(){
+  if(!SR.cropRect||!SR.workCanvas) return;
+  const ec=document.getElementById('sr-canvas');
+  const area=document.getElementById('sr-image-area');
+  const er=ec.getBoundingClientRect();
+  const ar=area.getBoundingClientRect();
+  const scaleX=SR.workCanvas.width /er.width;
+  const scaleY=SR.workCanvas.height/er.height;
+  const canLeft=er.left-ar.left, canTop=er.top-ar.top;
+  SR.crop={
+    x:Math.round((SR.cropRect.x-canLeft)*scaleX),
+    y:Math.round((SR.cropRect.y-canTop)*scaleY),
+    w:Math.round(SR.cropRect.w*scaleX),
+    h:Math.round(SR.cropRect.h*scaleY)
+  };
+  SR.cropActive=false;
+  document.getElementById('sr-crop-box').style.display='none';
+  srRender();
+  notify('Recorte aplicado ✓','ok');
+}
+
+// Crop drag handling
+function _srCropDown(e){
+  if(!SR.cropActive) return;
+  const pt=e.touches?e.touches[0]:e;
+  const handle=e.target.dataset.h;
+  if(!handle) return;
+  e.preventDefault(); e.stopPropagation();
+  SR.cropDrag={handle,startX:pt.clientX,startY:pt.clientY,orig:{...SR.cropRect}};
+}
+function _srCropMove(e){
+  if(!SR.cropDrag||!SR.cropActive) return;
+  e.preventDefault();
+  const pt=e.touches?e.touches[0]:e;
+  const dx=pt.clientX-SR.cropDrag.startX;
+  const dy=pt.clientY-SR.cropDrag.startY;
+  const o=SR.cropDrag.orig;
+  const h=SR.cropDrag.handle;
+  const minSz=30;
+  // Canvas bounds
+  const ec=document.getElementById('sr-canvas');
+  const area=document.getElementById('sr-image-area');
+  const er=ec.getBoundingClientRect();
+  const ar=area.getBoundingClientRect();
+  const canL=er.left-ar.left, canT=er.top-ar.top;
+  let {x,y,w,hh:height}={x:o.x,y:o.y,w:o.w,hh:o.h};
+  height=o.h;
+  if(h==='tl'||h==='bl'||h==='ml'||h==='el'){ x=Math.min(o.x+dx,o.x+o.w-minSz); w=o.w-(x-o.x); }
+  if(h==='tr'||h==='br'||h==='mr'||h==='er'){ w=Math.max(minSz,o.w+dx); }
+  if(h==='tl'||h==='tr'||h==='et'           ){ y=Math.min(o.y+dy,o.y+o.h-minSz); height=o.h-(y-o.y); }
+  if(h==='bl'||h==='br'||h==='eb'           ){ height=Math.max(minSz,o.h+dy); }
+  // Clamp
+  x=Math.max(canL,x); y=Math.max(canT,y);
+  w=Math.min(w,canL+er.width-x); height=Math.min(height,canT+er.height-y);
+  SR.cropRect={x,y,w,h:height};
+  const box=document.getElementById('sr-crop-box');
+  box.style.left=x+'px'; box.style.top=y+'px'; box.style.width=w+'px'; box.style.height=height+'px';
+}
+function _srCropUp(){ SR.cropDrag=null; }
+document.addEventListener('mousedown',_srCropDown,{passive:false});
+document.addEventListener('mousemove',_srCropMove,{passive:false});
+document.addEventListener('mouseup',_srCropUp);
+document.addEventListener('touchstart',_srCropDown,{passive:false});
+document.addEventListener('touchmove',_srCropMove,{passive:false});
+document.addEventListener('touchend',_srCropUp);
+
+// ── Generate PDF ──────────────────────────────────────────────
+async function doScan(){
   if(!scanPages.length){notify('Agrega al menos una foto','err');return;}
   const btn=document.getElementById('btn-scan');
   if(btn){btn._o=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spin"></span> Generando PDF…';}
@@ -2810,29 +3532,21 @@ async function doScan() {
     <div class="ptxt" id="spt">Procesando imágenes…</div>`;
   const pf=v=>{const e=document.getElementById('spf');if(e)e.style.width=v+'%';};
   const pt=s=>{const e=document.getElementById('spt');if(e)e.textContent=s;};
-
   try {
     const outDoc=await PDFDocument.create();
     const pageSz=document.getElementById('scan-page-size')?.value||'auto';
     const pdfName=(document.getElementById('scan-pdf-name')?.value||'documento_escaneado').replace(/\.pdf$/i,'')+'.pdf';
-
     for(let i=0;i<scanPages.length;i++){
       pt(`Procesando página ${i+1} de ${scanPages.length}…`);
       pf(10+Math.round((i/scanPages.length)*82));
-      const filtered=applyFilter(scanPages[i].rawCanvas, scanFilter);
-
-      // Determinar tamaño de página en puntos
+      const p=scanPages[i];
+      const transformed=applyPageTransforms(p,true);
+      const filtered=applyFilter(transformed,p.filter||scanFilter,p.brightness||0,p.contrast||0);
       let pw,ph;
       if(pageSz==='a4'){pw=595;ph=842;}
       else if(pageSz==='letter'){pw=612;ph=792;}
-      else {
-        // Auto: calcular a 150 dpi equivalente
-        pw=Math.round(filtered.width*72/150);
-        ph=Math.round(filtered.height*72/150);
-      }
-
-      // Convertir canvas a JPEG de alta calidad
-      const dataUrl=filtered.toDataURL('image/jpeg',0.92);
+      else{pw=Math.round(filtered.width*72/150);ph=Math.round(filtered.height*72/150);}
+      const dataUrl=filtered.toDataURL('image/jpeg',.93);
       const b64=dataUrl.split(',')[1];
       const jpgU8=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
       const jpg=await outDoc.embedJpg(jpgU8);
@@ -2840,29 +3554,24 @@ async function doScan() {
       page.drawImage(jpg,{x:0,y:0,width:pw,height:ph});
       await new Promise(r=>setTimeout(r,0));
     }
-
     pt('Guardando PDF…'); pf(95);
     const pdfBytes=await outDoc.save({useObjectStreams:true,addDefaultPage:false});
     const blob=new Blob([pdfBytes],{type:'application/pdf'});
     const url=URL.createObjectURL(blob);
     pf(100); pt('✅ Listo');
-
-    const filterNames={doc:'Documento B&N',color:'Color',gray:'Escala de grises',enhance:'Mejorado'};
-
     rbox.className='rbox show ok';
     rbox.innerHTML=`
       <div class="rtitle">✅ PDF escaneado creado</div>
       <div class="cstats">
         <div class="cstat"><div class="cstat-l">Páginas</div><div class="cstat-v" style="color:var(--a2)">${scanPages.length}</div></div>
-        <div class="cstat"><div class="cstat-l">Filtro</div><div class="cstat-v" style="font-size:.8rem">${filterNames[scanFilter]||scanFilter}</div></div>
         <div class="cstat"><div class="cstat-l">Tamaño</div><div class="cstat-v good">${fmtSz(pdfBytes.byteLength)}</div></div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
         <a class="dbtn" href="${url}" download="${esc(pdfName)}">⬇️ Descargar PDF</a>
         <button class="dbtn" style="background:var(--s3);color:var(--t1);border:1px solid var(--b1)" onclick="scanClearAll()">📷 Escanear más</button>
       </div>`;
-    notify(`✅ PDF creado: ${scanPages.length} página(s) · ${fmtSz(pdfBytes.byteLength)}`,'ok');
-  } catch(ex) {
+    notify(`✅ PDF creado · ${scanPages.length} pág. · ${fmtSz(pdfBytes.byteLength)}`,'ok');
+  } catch(ex){
     rbox.className='rbox show err';
     rbox.innerHTML=`<div class="rtitle">❌ Error al crear PDF</div><div class="rdesc">${esc(ex.message)}</div>`;
     notify('Error: '+ex.message,'err');
